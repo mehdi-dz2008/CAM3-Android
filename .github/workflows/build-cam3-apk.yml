@@ -42,8 +42,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -q CAM3_Android_Project.zip
-
+        run: unzip -q CAM3_Android_Branded_Project.zip
       - name: Build APK
         working-directory: CAM3_Android
         run: gradle --no-daemon assembleDebug
