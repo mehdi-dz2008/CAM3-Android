@@ -16,15 +16,25 @@ jobs:
 
       - name: Extract CAM3 project
         run: |
+          set -e
           unzip -q CAM3_Project_Core_Under25MB.zip
           unzip -oq CAM3_Models_Part1_Under25MB.zip
           unzip -oq CAM3_Models_Part2_Under25MB.zip
           unzip -oq CAM3_Models_Part3_Under25MB.zip
 
-      - name: Install 3D models
+      - name: Install and verify 3D models
         run: |
+          set -e
           mkdir -p CAM3_Android/app/src/main/assets/models
           cp CAM3_Android/remote-models/*.glb CAM3_Android/app/src/main/assets/models/
+
+          echo "Checking required models..."
+          for f in cam3_roads.glb cam3_neighbourhood.glb gasstation.glb porsche_911_gt3_rs.glb bugatti_chiron_mansory.glb mclaren_p1.glb; do
+            test -s "CAM3_Android/app/src/main/assets/models/$f"
+            echo "OK: $f"
+          done
+
+          echo "All models copied successfully."
           ls -lh CAM3_Android/app/src/main/assets/models/
 
       - name: Set up Java 17
@@ -39,6 +49,7 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
@@ -51,6 +62,11 @@ jobs:
       - name: Build APK
         working-directory: CAM3_Android
         run: gradle --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: |
+          test -s CAM3_Android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh CAM3_Android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
